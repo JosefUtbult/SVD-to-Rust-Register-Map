@@ -1,4 +1,7 @@
 generateExamples
 *.rs
+*json
 *.svd
 !examples/*.rs
+!examples/*.json
+**/__pycache__/
