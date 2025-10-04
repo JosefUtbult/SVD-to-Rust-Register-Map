@@ -1,8 +1,29 @@
+'''
+MIT License
+
+Copyright (c) 2024 Josef Utbult
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+'''
+
+from .helpers import get_group, format_lines, pad_hex_addresses
 import random
-
-def get_group(group_name, data):
-    return list(filter(lambda group: group['name'] == group_name, data['groups']))[0]
-
 
 def write_readme(data):
     # Use a set seed so that the script uses the same example at every execution
@@ -87,76 +108,6 @@ def write_readme(data):
         f"\n"
 
 
-def format_lines(lines, split, spaces_before = True):
-    max_len = 0;
-    for line in lines:
-        if "///" in line:
-            continue
-        try:
-            head, tail = line.split(split)
-        except ValueError:
-            continue
-
-        max_len = max(max_len, len(head))
-
-    for index in range(len(lines)):
-        if "///" in lines[index]:
-            continue
-        try:
-            head, tail = lines[index].split(split)
-        except ValueError:
-            continue
-
-        spaces = max_len - len(head);
-
-        if spaces_before:
-            head += ' ' * spaces + split
-        else:
-            head += split + ' ' * spaces
-
-        lines[index] = head + tail
-
-
-def pad_hex_addresses(data):
-    def recursivly_find_address(instance, on_address):
-        if type(instance) is dict:
-            for key in instance:
-                if key == 'address':
-                    res = on_address(instance[key])
-                    if not res is None:
-                        instance[key] = res
-
-                else:
-                    recursivly_find_address(instance[key], on_address)
-
-        elif type(instance) is list:
-            for item in instance:
-                recursivly_find_address(item, on_address)
-
-    all_addresses = []
-    recursivly_find_address(
-        data,
-        lambda address: all_addresses.append(address)
-    )
-
-    max_digit_length = max(len(address) for address in all_addresses) - 2
-
-    def pad_address_instance(address):
-        try:
-            _, tail = address.split("0x")
-        except ValueError:
-            print(f'Warning: Non-hex address "{address}" found')
-            return
-
-        additional_zeros = max_digit_length - len(tail)
-        return "0x" + '0' * additional_zeros + tail
-
-    recursivly_find_address(
-        data,
-        pad_address_instance
-    )
-
-
 def write_global_peripherals(lines, data):
     pad_hex_addresses(data['peripherals'])
 
@@ -222,7 +173,7 @@ def write_interrupts(lines, data):
 
         comment_out = "//" if not interrupt['valid'] else ""
         interrupt_name = f"{interrupt['name'].upper()}_IRQ"
-        lines.append(f"    {comment_out}pub const {interrupt_name}: {data['address_width']} = {interrupt['number']};\n")
+        lines.append(f"    {comment_out}pub const {interrupt_name}: u{data['address_width']} = {interrupt['number']};\n")
 
     lines.append("}\n\n")
 
@@ -270,7 +221,7 @@ def generate(filename, data):
     address_lines = []
     write_global_peripherals(address_lines, data)
     write_groups(address_lines, data)
-    format_lines(address_lines, ':', spaces_before=False)
+    format_lines(address_lines, ':', comment='///', spaces_before=False)
     out += ''.join(address_lines)
 
     peripheral_lines = []

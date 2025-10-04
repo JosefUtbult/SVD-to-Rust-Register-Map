@@ -337,6 +337,9 @@ def link_derived_groups(peripherals):
 
 
 def format_peripherals(peripherals):
+    # Firstly, sort the peripherals based on address
+    peripherals = sorted(peripherals, key=lambda peripheral: int(peripheral['address'], 16))
+
     # Select only the interesting keys from the peripheral dicts
     res = []
     for peripheral in peripherals:

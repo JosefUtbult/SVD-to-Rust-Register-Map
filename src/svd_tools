@@ -26,24 +26,43 @@ SOFTWARE.
 
 import os
 import sys
+import argparse
+
 from parser import parse
-from generators import json, rust
+from generators import json, rust, asm
+
+GENERATORS = {
+    "json": json.generate,
+    "rust": rust.generate,
+    "asm": asm.generate
+}
 
 if __name__ == "__main__":
-    if len(sys.argv) <= 1:
-        print(f"Usage: {sys.argv[0]} <input_file>.svg")
-        exit(1)
+    parser = argparse.ArgumentParser(
+        description="Convert an SVG into various output formats"
+    )
 
-    input_file = sys.argv[1]
+    # Required positional arguments
+    parser.add_argument("generator", choices=GENERATORS.keys(), help="Output generator")
+    parser.add_argument("file", help="Path to the input .svg file")
+
+    # Optional flags
+    parser.add_argument("--out", "-o", help="Output file name")
+
+    args = parser.parse_args()
+
+    input_file = args.file
     input_file_name = os.path.splitext(os.path.basename(input_file))[0]
 
     data = parse(input_file)
-    # output_filename, output = json.generate(input_file_name, data)
-    output_filename, output = rust.generate(input_file_name, data)
 
-    out = open(output_filename, "w")
-    out.write(output)
-    out.close()
+    generate = GENERATORS[args.generator]
+    output_filename, output = generate(input_file_name, data)
+
+    if args.out:
+        output_filename = args.out
+
+    with open(output_filename, "w") as out_file:
+        out_file.write(output)
+
     print(f"Generated {output_filename}")
-
-    # print(f'Generated "{output_file}"')
